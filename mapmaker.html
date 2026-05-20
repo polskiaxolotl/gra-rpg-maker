@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mapmaker - D&D Vault</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .map-toolbar {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background-color: var(--secondary-bg);
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .map-tool {
+            padding: 8px 12px;
+            background-color: var(--accent-color);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+            transition: all 0.2s;
+        }
+
+        .map-tool:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .map-tool.active {
+            border-color: #ffff00;
+            box-shadow: 0 0 8px #ffff00;
+        }
+
+        #mapCanvas {
+            border: 2px solid var(--border-color);
+            cursor: crosshair;
+            background-color: #0a0a0a;
+            max-width: 100%;
+            height: 600px;
+            display: block;
+        }
+
+        #mapConsole {
+            background-color: #000;
+            color: #0f0;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+            display: none;
+        }
+
+        #consoleOutput {
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        #consoleOutput div {
+            margin: 3px 0;
+        }
+
+        .console-input-group {
+            display: flex;
+            gap: 5px;
+        }
+
+        #consoleInput {
+            flex: 1;
+            padding: 5px;
+            background-color: #111;
+            border: 1px solid #0f0;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .map-settings {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            padding: 10px;
+            background-color: var(--secondary-bg);
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .map-settings label {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .map-settings input,
+        .map-settings select {
+            padding: 5px;
+            background-color: var(--primary-bg);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 4px;
+        }
+
+        #coordinatesDisplay {
+            padding: 5px 10px;
+            background-color: var(--secondary-bg);
+            border-radius: 4px;
+            font-size: 12px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>D&D Mapmaker</h1>
+            <p>Create and design your maps with terrain, buildings, and creatures</p>
+        </header>
+
+        <div class="controls" style="justify-content: space-between; margin-bottom: 15px;">
+            <button id="btnBack">← Back to Vault</button>
+            <div>
+                <button id="btnNewMap">+ New Map</button>
+                <button id="btnSaveMap">💾 Save</button>
+                <button id="btnLoadMap">📁 Load</button>
+                <button id="btnExportMap">📤 Export</button>
+                <button id="btnToggleConsole">🖥️ Console</button>
+            </div>
+        </div>
+
+        <div class="map-settings">
+            <label>Map Width (tiles)
+                <input type="number" id="mapWidth" value="50" min="10" max="200">
+            </label>
+            <label>Map Height (tiles)
+                <input type="number" id="mapHeight" value="50" min="10" max="200">
+            </label>
+            <label>Terrain Type
+                <select id="terrainSelect">
+                    <option value="grass">Grass</option>
+                    <option value="earth">Earth</option>
+                    <option value="sand">Sand</option>
+                    <option value="swamp">Swamp</option>
+                    <option value="mountain">Mountain</option>
+                    <option value="hill">Hill</option>
+                    <option value="water_shallow">Shallow Water</option>
+                    <option value="water_medium">Medium Water</option>
+                    <option value="water_deep">Deep Water</option>
+                    <option value="road_plain">Plain Road</option>
+                    <option value="road_paved">Paved Road</option>
+                    <option value="bridge">Bridge</option>
+                </select>
+            </label>
+            <label>
+                <button id="btnRandomTerrain">🎲 Random Terrain</button>
+            </label>
+        </div>
+
+        <div class="map-toolbar">
+            <button id="btnDrawTerrain" class="map-tool active">🌍 Draw Terrain</button>
+            <button id="btnAddBuilding" class="map-tool">🏰 Add Building</button>
+            <button id="btnAddPlayer" class="map-tool">👤 Add Player</button>
+            <button id="btnAddMonster" class="map-tool">👹 Add Monster</button>
+            <button id="btnToggleGrid" class="map-tool">⊞ Toggle Grid</button>
+        </div>
+
+        <div id="coordinatesDisplay">Hover over map for coordinates</div>
+
+        <canvas id="mapCanvas"></canvas>
+
+        <div id="mapConsole">
+            <div id="consoleOutput"></div>
+            <div class="console-input-group">
+                <input type="text" id="consoleInput" placeholder="Type command (help for help)">
+                <button id="btnConsoleSend">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="mapmaker.js"></script>
+</body>
+</html>

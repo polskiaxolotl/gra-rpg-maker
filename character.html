@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Character Sheet</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="controls" style="justify-content: space-between; margin-bottom: 20px;">
+            <button id="btnBack">← Back to Vault</button>
+            <div>
+                <span id="saveStatus" style="color: #aaa; margin-right: 15px;"></span>
+                <button id="btnSave">Force Save</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-target="tab1">Main Sheet</button>
+            <button class="tab-btn" data-target="tab2">Details</button>
+            <button class="tab-btn" data-target="tab3">Spellcasting</button>
+            <button class="tab-btn" data-target="tab4">Equipment</button>
+        </div>
+
+        <div id="tab1" class="tab-content active">
+            <div class="box" style="margin-bottom: 20px;">
+                <div class="sheet-grid" style="grid-template-columns: repeat(4, 1fr);">
+                    <div><label>Character Name</label><input type="text" data-key="characterName"></div>
+                    <div><label>Class & Level</label><input type="text" data-key="classLevel"></div>
+                    <div><label>Race</label><input type="text" data-key="race"></div>
+                    <div><label>Proficiency Bonus</label><input type="number" data-key="proficiencyBonus" value="2"></div>
+                </div>
+            </div>
+
+            <div class="sheet-grid">
+                <div class="box">
+                    <h3>Attributes</h3>
+                    <div id="abilities-container">
+                        </div>
+                </div>
+
+                <div>
+                    <div class="box" style="margin-bottom: 20px; display: flex; gap: 10px;">
+                        <div><label>AC</label><input type="number" data-key="armorClass"></div>
+                        <div><label>Initiative</label><input type="number" data-key="initiative"></div>
+                        <div><label>Speed</label><input type="number" data-key="speed"></div>
+                    </div>
+                    
+                    <div class="box" style="margin-bottom: 20px;">
+                        <h3>Saving Throws</h3>
+                        <div id="saves-container">
+                             </div>
+                    </div>
+
+                    <div class="box">
+                        <h3>Passive Wisdom (Perception)</h3>
+                        <input type="number" data-key="passivePerception" readonly>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <h3>Skills</h3>
+                    <div id="skills-container">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab2" class="tab-content">
+            <div class="sheet-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="box">
+                    <h3>Appearance</h3>
+                    <label>Age</label><input type="text" data-key="appearance.age">
+                    <label>Height</label><input type="text" data-key="appearance.height">
+                    <label>Description</label><textarea data-key="appearance.description" rows="4"></textarea>
+                </div>
+                <div class="box">
+                    <h3>Backstory</h3>
+                    <textarea data-key="backstory" rows="10"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab3" class="tab-content">
+            <div class="box sheet-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div><label>Spellcasting Class</label><input type="text" data-key="spellcasting.class"></div>
+                <div><l abel>Spell Save DC</label><input type="number" data-key="spellcasting.saveDC"></div>
+                <div><label>Spell Attack Bonus</label><input type="number" data-key="spellcasting.attackBonus"></div>
+            </div>
+        </div>
+
+        <div id="tab4" class="tab-content">
+            <div class="sheet-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="box">
+                    <h3>Money</h3>
+                    <div class="money-grid">
+                        <div><label>Copper (cp)</label><input type="number" data-key="equipment.money.cp" value="0"></div>
+                        <div><label>Silver (sp)</label><input type="number" data-key="equipment.money.sp" value="0"></div>
+                        <div><label>Gold (gp)</label><input type="number" data-key="equipment.money.gp" value="0"></div>
+                        <div><label>Platinum (pp)</label><input type="number" data-key="equipment.money.pp" value="0"></div>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <h3>Equipment Items</h3>
+                    <div id="equipment-list"></div>
+                    <button id="btnAddEquipment" style="margin-top: 10px; width: 100%;">+ Add Item</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="character.js"></script>
+</body>
+</html>
