@@ -14,6 +14,7 @@ let mapState = {
     buildings: [],
     players: [],
     monsters: [],
+    decorations: [],
     zoom: 1,
     offsetX: 0,
     offsetY: 0
@@ -23,6 +24,10 @@ let uiState = {
     selectedMode: 'terrain',
     selectedTerrain: 'grass',
     selectedBuilding: null,
+    selectedBuildingSize: 'medium',
+    selectedBuildingShape: 'rect',
+    selectedBuildingType: 'house',
+    selectedDecoration: 'table',
     selectedElement: null,
     showConsole: false,
     showGrid: true
@@ -88,6 +93,15 @@ function setupEventListeners() {
         renderMap();
     });
 
+    document.getElementById('btnAddDecoration')?.addEventListener('click', () => {
+        uiState.selectedMode = 'decoration';
+        updateToolbar();
+    });
+    document.getElementById('buildingTypeSelect')?.addEventListener('change', e => { uiState.selectedBuildingType = e.target.value; });
+    document.getElementById('buildingSizeSelect')?.addEventListener('change', e => { uiState.selectedBuildingSize = e.target.value; });
+    document.getElementById('buildingShapeSelect')?.addEventListener('change', e => { uiState.selectedBuildingShape = e.target.value; });
+    document.getElementById('decorationSelect')?.addEventListener('change', e => { uiState.selectedDecoration = e.target.value; });
+
     // Map settings
     document.getElementById('mapWidth')?.addEventListener('change', (e) => {
         mapState.width = parseInt(e.target.value);
@@ -109,6 +123,7 @@ function setupEventListeners() {
     const canvas = document.getElementById('mapCanvas');
     if (canvas) {
         canvas.addEventListener('click', handleCanvasClick);
+        canvas.addEventListener('mousedown', handleCanvasMouseDown);
         canvas.addEventListener('mousemove', handleCanvasMouseMove);
         canvas.addEventListener('mouseup', handleCanvasMouseUp);
         canvas.addEventListener('mouseleave', handleCanvasMouseUp);
@@ -127,7 +142,13 @@ function setupEventListeners() {
 
 function generateDefaultTerrain() {
     mapState.terrain = TerrainService.generateRandomTerrain(mapState.width, mapState.height);
-    saveMap();
+    TerrainService.generateRivers(mapState.terrain, mapState.width, mapState.height);
+    saveMapSilent();
+}
+
+function saveMapSilent() {
+    const mapData = { ...mapState, timestamp: new Date().toISOString() };
+    localStorage.setItem('dnd_current_map', JSON.stringify(mapData));
 }
 
 function generateRandomTerrain() {
@@ -138,49 +159,48 @@ function generateRandomTerrain() {
 
 let dragState = {
     isDragging: false,
+    hasMoved: false,
     dragElement: null,
     dragType: null,
     startX: 0,
     startY: 0
 };
 
-function handleCanvasClick(e) {
+function getTileFromEvent(e) {
     const canvas = document.getElementById('mapCanvas');
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left - mapState.offsetX) / (mapState.tileSize * mapState.zoom);
     const y = (e.clientY - rect.top - mapState.offsetY) / (mapState.tileSize * mapState.zoom);
-    const tileX = Math.floor(x);
-    const tileY = Math.floor(y);
+    return { tileX: Math.floor(x), tileY: Math.floor(y) };
+}
 
+function handleCanvasMouseDown(e) {
+    const { tileX, tileY } = getTileFromEvent(e);
+    const clickedPlayer  = mapState.players.find(p => Math.floor(p.x) === tileX && Math.floor(p.y) === tileY);
+    const clickedMonster = mapState.monsters.find(m => Math.floor(m.x) === tileX && Math.floor(m.y) === tileY);
+    const entity = clickedPlayer || clickedMonster;
+    if (entity) {
+        dragState.isDragging = true;
+        dragState.hasMoved   = false;
+        dragState.dragElement = entity;
+        dragState.dragType    = clickedPlayer ? 'player' : 'monster';
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
+    }
+}
+
+function handleCanvasClick(e) {
+    const { tileX, tileY } = getTileFromEvent(e);
     if (tileX < 0 || tileY < 0 || tileX >= mapState.width || tileY >= mapState.height) return;
 
-    // Check if clicking on player or monster to drag
-    const clickedPlayer = mapState.players.find(p => p.x === tileX && p.y === tileY);
-    const clickedMonster = mapState.monsters.find(m => m.x === tileX && m.y === tileY);
-
-    if (clickedPlayer) {
-        dragState.isDragging = true;
-        dragState.dragElement = clickedPlayer;
-        dragState.dragType = 'player';
-        dragState.startX = e.clientX;
-        dragState.startY = e.clientY;
-        return;
-    }
-
-    if (clickedMonster) {
-        dragState.isDragging = true;
-        dragState.dragElement = clickedMonster;
-        dragState.dragType = 'monster';
-        dragState.startX = e.clientX;
-        dragState.startY = e.clientY;
-        return;
-    }
+    // Player/monster clicks are handled via mousedown/mouseup (drag + stats)
+    const onPlayer  = mapState.players.find(p => Math.floor(p.x) === tileX && Math.floor(p.y) === tileY);
+    const onMonster = mapState.monsters.find(m => Math.floor(m.x) === tileX && Math.floor(m.y) === tileY);
+    if (onPlayer || onMonster) return;
 
     switch (uiState.selectedMode) {
         case 'terrain':
-            if (mapState.terrain[tileY]) {
-                mapState.terrain[tileY][tileX] = uiState.selectedTerrain;
-            }
+            if (mapState.terrain[tileY]) mapState.terrain[tileY][tileX] = uiState.selectedTerrain;
             break;
         case 'building':
             addBuilding(tileX, tileY);
@@ -191,6 +211,9 @@ function handleCanvasClick(e) {
         case 'monster':
             addMonster(tileX, tileY);
             break;
+        case 'decoration':
+            addDecoration(tileX, tileY);
+            break;
     }
 
     renderMap();
@@ -198,32 +221,33 @@ function handleCanvasClick(e) {
 
 function handleCanvasMouseMove(e) {
     if (dragState.isDragging && dragState.dragElement) {
-        const canvas = document.getElementById('mapCanvas');
-        const rect = canvas.getBoundingClientRect();
         const dx = e.clientX - dragState.startX;
         const dy = e.clientY - dragState.startY;
 
-        dragState.dragElement.x += dx / (mapState.tileSize * mapState.zoom);
-        dragState.dragElement.y += dy / (mapState.tileSize * mapState.zoom);
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragState.hasMoved = true;
 
-        // Clamp to map bounds
-        dragState.dragElement.x = Math.max(0, Math.min(mapState.width - 1, dragState.dragElement.x));
-        dragState.dragElement.y = Math.max(0, Math.min(mapState.height - 1, dragState.dragElement.y));
-
-        dragState.startX = e.clientX;
-        dragState.startY = e.clientY;
-
-        renderMap();
+        if (dragState.hasMoved) {
+            dragState.dragElement.x += dx / (mapState.tileSize * mapState.zoom);
+            dragState.dragElement.y += dy / (mapState.tileSize * mapState.zoom);
+            dragState.dragElement.x = Math.max(0, Math.min(mapState.width - 1, dragState.dragElement.x));
+            dragState.dragElement.y = Math.max(0, Math.min(mapState.height - 1, dragState.dragElement.y));
+            dragState.startX = e.clientX;
+            dragState.startY = e.clientY;
+            renderMap();
+        }
     }
-
     handleCanvasHover(e);
 }
 
 function handleCanvasMouseUp(e) {
     if (dragState.isDragging) {
-        dragState.isDragging = false;
+        if (!dragState.hasMoved && dragState.dragElement) {
+            showStats(dragState.dragElement, dragState.dragType);
+        }
+        dragState.isDragging  = false;
+        dragState.hasMoved    = false;
         dragState.dragElement = null;
-        dragState.dragType = null;
+        dragState.dragType    = null;
         renderMap();
     }
 }
@@ -254,11 +278,27 @@ function handleZoom(e) {
 }
 
 function addBuilding(x, y) {
-    const building = BuildingsService.createDefaultBuilding(mapState.id);
-    building.x = x * mapState.tileSize;
-    building.y = y * mapState.tileSize;
-    BuildingsService.save(building);
-    uiState.selectedBuilding = building.id;
+    const sizeKey  = uiState.selectedBuildingSize  || 'medium';
+    const shapeKey = uiState.selectedBuildingShape || 'rect';
+    const typeKey  = uiState.selectedBuildingType  || 'house';
+    const size     = BuildingsService.BUILDING_SIZES[sizeKey];
+    const mask     = BuildingsService.generateTileMask(size.widthTiles, size.heightTiles, shapeKey);
+
+    const building = {
+        id:          crypto.randomUUID(),
+        mapId:       mapState.id,
+        name:        typeKey.charAt(0).toUpperCase() + typeKey.slice(1).replace('_', ' '),
+        type:        typeKey,
+        x:           x,
+        y:           y,
+        widthTiles:  size.widthTiles,
+        heightTiles: size.heightTiles,
+        shape:       shapeKey,
+        mask:        mask,
+        createdAt:   new Date().toISOString()
+    };
+
+    mapState.buildings.push(building);
 }
 
 function addPlayer(x, y) {
@@ -284,6 +324,41 @@ function addMonster(x, y) {
         maxHp: 10
     };
     mapState.monsters.push(monster);
+}
+
+function addDecoration(x, y) {
+    if (!mapState.decorations) mapState.decorations = [];
+    const idx = mapState.decorations.findIndex(d => d.x === x && d.y === y);
+    if (idx !== -1) {
+        mapState.decorations.splice(idx, 1);
+    } else {
+        mapState.decorations.push({ id: crypto.randomUUID(), x, y, type: uiState.selectedDecoration });
+    }
+}
+
+function showStats(entity, type) {
+    const panel = document.getElementById('statsPanel');
+    if (!panel) return;
+    const icon = type === 'player' ? '👤' : '👹';
+    const hpPct = Math.round((entity.hp / entity.maxHp) * 100);
+    const hpColor = hpPct > 60 ? '#4caf50' : hpPct > 30 ? '#ff9800' : '#f44336';
+    panel.innerHTML = `
+        <div class="stats-header">
+            <span>${icon} ${entity.name}</span>
+            <button onclick="document.getElementById('statsPanel').style.display='none'">✕</button>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">HP</span>
+            <div class="hp-bar-wrap"><div class="hp-bar" style="width:${hpPct}%;background:${hpColor}"></div></div>
+            <span>${entity.hp}/${entity.maxHp}</span>
+        </div>
+        <div class="stat-row"><span class="stat-label">Pozycja</span><span>(${Math.floor(entity.x)}, ${Math.floor(entity.y)})</span></div>
+        ${entity.items?.length ? `<div class="stat-row"><span class="stat-label">Przedmioty</span><span>${entity.items.length}</span></div>` : ''}
+        ${entity.attackBonus  !== undefined ? `<div class="stat-row"><span class="stat-label">Atak</span><span>+${entity.attackBonus}</span></div>` : ''}
+        ${entity.armorClass   !== undefined ? `<div class="stat-row"><span class="stat-label">AC</span><span>${entity.armorClass}</span></div>` : ''}
+        ${entity.speed        !== undefined ? `<div class="stat-row"><span class="stat-label">Szybkość</span><span>${entity.speed}</span></div>` : ''}
+    `;
+    panel.style.display = 'block';
 }
 
 function renderMap() {
@@ -322,6 +397,60 @@ function renderMap() {
             }
         }
     }
+
+    // Draw buildings
+    mapState.buildings.forEach(building => {
+        if (!building.mask) return;
+        const wallColor = BuildingsService.BUILDING_COLORS[building.type] || '#8b4513';
+
+        for (let dy = 0; dy < building.heightTiles; dy++) {
+            for (let dx = 0; dx < building.widthTiles; dx++) {
+                if (!building.mask[dy]?.[dx]) continue;
+                const tx = (building.x + dx) * tileSize;
+                const ty = (building.y + dy) * tileSize;
+
+                ctx.globalAlpha = 0.8;
+                ctx.fillStyle = wallColor;
+                ctx.fillRect(tx, ty, tileSize, tileSize);
+                ctx.globalAlpha = 1;
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(tx + 0.5, ty + 0.5, tileSize - 1, tileSize - 1);
+            }
+        }
+
+        // Building type initial at center
+        const bCx = (building.x + building.widthTiles  / 2) * tileSize;
+        const bCy = (building.y + building.heightTiles / 2) * tileSize;
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(9, Math.floor(12 * mapState.zoom))}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(building.type.charAt(0).toUpperCase(), bCx, bCy);
+        ctx.textBaseline = 'alphabetic';
+    });
+
+    // Draw decorations
+    (mapState.decorations || []).forEach(dec => {
+        const decType = BuildingsService.DECORATION_TYPES[dec.type];
+        if (!decType) return;
+        const tx = dec.x * tileSize;
+        const ty = dec.y * tileSize;
+        const pad = tileSize * 0.12;
+
+        ctx.globalAlpha = 0.88;
+        ctx.fillStyle = decType.color;
+        ctx.fillRect(tx + pad, ty + pad, tileSize - pad * 2, tileSize - pad * 2);
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = '#fff';
+        ctx.font = `${Math.max(8, Math.floor(tileSize * 0.42))}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(decType.symbol, tx + tileSize / 2, ty + tileSize / 2);
+        ctx.textBaseline = 'alphabetic';
+    });
 
     // Draw players with range indicators
     mapState.players.forEach(player => {
@@ -395,6 +524,7 @@ function newMap() {
         buildings: [],
         players: [],
         monsters: [],
+        decorations: [],
         zoom: 1,
         offsetX: 0,
         offsetY: 0
@@ -429,6 +559,7 @@ function loadMapFromStorage() {
     if (saved) {
         const mapData = JSON.parse(saved);
         mapState = mapData;
+        if (!mapState.decorations) mapState.decorations = [];
     } else {
         mapState.id = crypto.randomUUID();
     }
@@ -450,16 +581,20 @@ function exportMap() {
 }
 
 function updateToolbar() {
-    document.querySelectorAll('.map-tool').forEach(btn => {
-        btn.classList.remove('active');
-    });
+    document.querySelectorAll('.map-tool').forEach(btn => btn.classList.remove('active'));
     const activeBtn = {
-        'terrain': 'btnDrawTerrain',
-        'building': 'btnAddBuilding',
-        'player': 'btnAddPlayer',
-        'monster': 'btnAddMonster'
+        'terrain':    'btnDrawTerrain',
+        'building':   'btnAddBuilding',
+        'player':     'btnAddPlayer',
+        'monster':    'btnAddMonster',
+        'decoration': 'btnAddDecoration'
     }[uiState.selectedMode];
     document.getElementById(activeBtn)?.classList.add('active');
+
+    const bOpts = document.getElementById('buildingOptions');
+    if (bOpts) bOpts.style.display = uiState.selectedMode === 'building' ? 'flex' : 'none';
+    const dPal = document.getElementById('decorationPalette');
+    if (dPal) dPal.style.display = uiState.selectedMode === 'decoration' ? 'flex' : 'none';
 }
 
 function toggleConsole() {

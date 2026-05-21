@@ -110,6 +110,89 @@
             font-size: 12px;
             color: #aaa;
         }
+
+        #statsPanel {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(15, 15, 25, 0.96);
+            border: 1px solid #555;
+            border-radius: 8px;
+            padding: 12px 14px;
+            min-width: 220px;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.7);
+            color: #eee;
+            font-size: 13px;
+        }
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+        }
+        .stats-header button {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 2px;
+            line-height: 1;
+        }
+        .stats-header button:hover { color: #fff; }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 6px 0;
+            gap: 8px;
+        }
+        .stat-label { color: #888; min-width: 70px; }
+        .hp-bar-wrap {
+            flex: 1;
+            background: #2a2a2a;
+            border-radius: 3px;
+            height: 7px;
+            overflow: hidden;
+        }
+        .hp-bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
+
+        #buildingOptions, #decorationPalette {
+            display: none;
+            gap: 10px;
+            padding: 8px 10px;
+            background: var(--secondary-bg);
+            border-radius: 4px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        #buildingOptions label, #decorationPalette label {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 11px;
+            color: #aaa;
+        }
+        #buildingOptions select, #decorationPalette select {
+            padding: 4px 7px;
+            background: var(--primary-bg);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        #decorationPalette .hint {
+            color: #666;
+            font-size: 11px;
+            align-self: center;
+        }
+        .canvas-wrap { position: relative; }
     </style>
 </head>
 <body>
@@ -159,16 +242,75 @@
         </div>
 
         <div class="map-toolbar">
-            <button id="btnDrawTerrain" class="map-tool active">🌍 Draw Terrain</button>
-            <button id="btnAddBuilding" class="map-tool">🏰 Add Building</button>
-            <button id="btnAddPlayer" class="map-tool">👤 Add Player</button>
-            <button id="btnAddMonster" class="map-tool">👹 Add Monster</button>
-            <button id="btnToggleGrid" class="map-tool">⊞ Toggle Grid</button>
+            <button id="btnDrawTerrain" class="map-tool active">🌍 Teren</button>
+            <button id="btnAddBuilding" class="map-tool">🏰 Budynek</button>
+            <button id="btnAddPlayer" class="map-tool">👤 Gracz</button>
+            <button id="btnAddMonster" class="map-tool">👹 Potwór</button>
+            <button id="btnAddDecoration" class="map-tool">🪑 Dekoracja</button>
+            <button id="btnToggleGrid" class="map-tool">⊞ Siatka</button>
+        </div>
+
+        <div id="buildingOptions">
+            <label>Typ budynku
+                <select id="buildingTypeSelect">
+                    <option value="house">Dom</option>
+                    <option value="tavern">Tawerna</option>
+                    <option value="shop">Sklep</option>
+                    <option value="tower">Wieża</option>
+                    <option value="castle">Zamek</option>
+                    <option value="temple">Świątynia</option>
+                    <option value="inn">Gospoda</option>
+                    <option value="warehouse">Magazyn</option>
+                    <option value="forge">Kuźnia</option>
+                    <option value="library">Biblioteka</option>
+                    <option value="market">Rynek</option>
+                    <option value="guard_post">Strażnica</option>
+                </select>
+            </label>
+            <label>Rozmiar
+                <select id="buildingSizeSelect">
+                    <option value="small">Mały (2×2)</option>
+                    <option value="medium" selected>Średni (3×3)</option>
+                    <option value="large">Duży (5×4)</option>
+                    <option value="huge">Ogromny (7×6)</option>
+                </select>
+            </label>
+            <label>Kształt
+                <select id="buildingShapeSelect">
+                    <option value="rect">Prostokąt</option>
+                    <option value="l_shape">L-kształt</option>
+                    <option value="t_shape">T-kształt</option>
+                    <option value="u_shape">U-kształt</option>
+                </select>
+            </label>
+        </div>
+
+        <div id="decorationPalette">
+            <label>Dekoracja
+                <select id="decorationSelect">
+                    <option value="table">⊞ Stół</option>
+                    <option value="chair">⊓ Krzesło</option>
+                    <option value="bed">▬ Łóżko</option>
+                    <option value="chest">◼ Skrzynia</option>
+                    <option value="barrel">◉ Beczka</option>
+                    <option value="shelf">≡ Półka</option>
+                    <option value="fireplace">♨ Kominek</option>
+                    <option value="carpet">▪ Dywan</option>
+                    <option value="bookcase">≣ Biblioteczka</option>
+                    <option value="fountain">◈ Fontanna</option>
+                    <option value="altar">✦ Ołtarz</option>
+                    <option value="anvil">⚒ Kowadło</option>
+                </select>
+            </label>
+            <span class="hint">Kliknij kafelek aby postawić · kliknij ponownie aby usunąć</span>
         </div>
 
         <div id="coordinatesDisplay">Hover over map for coordinates</div>
 
-        <canvas id="mapCanvas"></canvas>
+        <div class="canvas-wrap">
+            <canvas id="mapCanvas"></canvas>
+            <div id="statsPanel" style="display:none"></div>
+        </div>
 
         <div id="mapConsole">
             <div id="consoleOutput"></div>
